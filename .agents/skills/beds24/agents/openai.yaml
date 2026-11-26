@@ -1,0 +1,4 @@
+interface:
+  display_name: "Beds24"
+  short_description: "Beds24 API V2 behaviour and the beds24-client gem"
+  default_prompt: "Use $beds24 before changing Beds24 endpoints, tokens, webhooks or the credit limit."

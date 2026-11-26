@@ -1,0 +1,75 @@
+plugins:
+  - rubocop-rspec
+
+AllCops:
+  NewCops: enable
+  Exclude:
+    - vendor/**/*
+    - tmp/**/*
+    - spec/fixtures/**/*
+
+Layout/LineLength:
+  Max: 180
+  # Inline RBS signatures stay on one line however many keywords an operation takes.
+  AllowedPatterns:
+    - '^\s*# @rbs '
+
+# Operations take keyword arguments.
+Metrics/ParameterLists:
+  CountKeywordArgs: false
+
+Layout/FirstArrayElementIndentation:
+  EnforcedStyle: consistent
+
+Style/Documentation:
+  Enabled: false
+
+# Inline RBS sigils (`#:`) are comments without a leading space.
+Layout/LeadingCommentSpace:
+  Enabled: false
+
+# The Faraday builder DSL in Beds24.connection/do_request is inherently branchy,
+# and argument guards are one condition per line (they replace core's dry schemas).
+Metrics/AbcSize:
+  Max: 25
+
+Metrics/CyclomaticComplexity:
+  Max: 12
+
+Metrics/PerceivedComplexity:
+  Max: 12
+
+# Ported core specs keep their structure and idioms.
+Style/Lambda:
+  Enabled: false
+
+RSpec/MultipleMemoizedHelpers:
+  Enabled: false
+
+Style/FrozenStringLiteralComment:
+  Enabled: false
+
+Style/ModuleFunction:
+  EnforcedStyle: extend_self
+
+Metrics/BlockLength:
+  Exclude:
+    - spec/**/*
+    - beds24-client.gemspec
+
+# The gem is named beds24-client, so Bundler requires lib/beds24-client.rb.
+Naming/FileName:
+  Exclude:
+    - lib/beds24-client.rb
+
+Metrics/MethodLength:
+  Max: 20
+
+RSpec/ExampleLength:
+  Enabled: false
+
+RSpec/MultipleExpectations:
+  Enabled: false
+
+RSpec/NestedGroups:
+  Max: 4

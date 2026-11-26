@@ -1,0 +1,418 @@
+# Public API of the gem, mirroring the inline `# @rbs` annotations in lib/.
+# Shipped with the gem so host apps pick it up through `rbs collection`.
+module Beds24
+  VERSION: ::String
+
+  BASE_URL: ::String
+  TIMEOUT: ::Integer
+  RETRIES: ::Integer
+  RETRY_OPTIONS: ::Hash[::Symbol, untyped]
+  ZONED_TIME: ::Regexp
+  CREDIT_LIMIT: ::Integer
+  CREDIT_INTERVAL: untyped
+  CREDIT_HEADERS: ::Hash[::Symbol, ::String]
+
+  type slot = {
+    key: ::String,
+    refresh_token: ::String?,
+    token: ::String?,
+    account: ::String,
+    credit_limit: ::Integer
+  }
+
+  type credits = {
+    limit: ::Integer?,
+    remaining: ::Integer?,
+    resets_in: ::Integer?,
+    cost: ::Integer?
+  }
+
+  # Beds24's answer for one item of a write: `new` or `modified` hold what was saved.
+  type item_result = ::Hash[::Symbol, untyped]
+
+  def self.configure: () { (Config) -> void } -> void
+  def self.config: () -> Config
+
+  def self.connection: (?url: ::String, ?skip_auth: bool, ?timeout: ::Integer, ?retries: ::Integer) -> untyped
+  def self.do_request: (::Symbol | ::String request_method, ::String path, ?untyped params, ?query: ::Hash[::Symbol, untyped]?, ?retries: ::Integer, ?timeout: ::Integer) -> untyped
+  def self.with_priority: (::Symbol priority) { (?) -> untyped } -> untyped
+  def self.current_priority: () -> ::Symbol
+  def self.current_slot: () -> slot
+  def self.rate_limit_key: () -> ::Symbol
+  def self.token_slots: (?::Symbol priority) -> ::Array[slot]
+  def self.webhook_key: () -> ::String?
+  def self.pick_slot: (::Symbol priority) -> slot
+  def self.successful_response?: (untyped response) -> bool
+  def self.last_credits: () -> credits?
+  def self.credits: (untyped response) -> credits
+  def self.parse_time: (::String? value) -> ::Time?
+  def self.retryable_read?: (::StandardError error) -> bool
+  def self.unapplied?: (::StandardError error) -> bool
+  def self.delivery_unknown?: (::StandardError error) -> bool
+  def self.auth_token: () -> ::String
+
+  class Error < ::StandardError
+    attr_reader fatal: bool
+
+    def initialize: (?::String message, ?fatal: bool) -> void
+  end
+
+  # Raised by operations before any network call when the arguments are unusable.
+  class ArgumentError < Error
+  end
+
+  # Raised by the rate limiter middleware when the injected limiter refuses the
+  # request: the call never left the process, so no write landed upstream.
+  class ThrottledError < Error
+    attr_reader key: ::Symbol
+    attr_reader threshold: ::Integer
+    attr_reader interval: untyped
+    attr_reader retry_after: untyped
+
+    def initialize: (key: ::Symbol, threshold: ::Integer, interval: untyped, retry_after: untyped) -> void
+  end
+
+  # A rejected Beds24 response, or a write whose items Beds24 refused inside a 201,
+  # classified so callers can tell a retryable failure from a write that never landed.
+  class ApiError < Error
+    RETRYABLE_NON_DELIVERY_STATUSES: ::Array[::Integer]
+    PERMANENT_REJECTION_STATUSES: ::Array[::Integer]
+    USAGE_LIMIT: ::Regexp
+
+    attr_reader raw_body: untyped
+    attr_reader response: untyped
+
+    def initialize: (untyped response) -> void
+
+    def status: () -> ::Integer
+    def code: () -> ::Integer?
+    def retry_after: () -> ::Integer?
+    def throttled?: () -> bool
+    def refused_items?: () -> bool
+    def partially_applied?: () -> bool
+    def retryable_non_delivery?: () -> bool
+    def permanent_rejection?: () -> bool
+    def transient?: () -> bool
+  end
+
+  class Config
+    attr_accessor credentials: ::Hash[::Symbol, untyped]
+    attr_accessor token_store: untyped
+    attr_accessor rate_limiter: untyped
+    attr_accessor slot_picker: untyped
+    attr_accessor base_url: ::String
+    attr_accessor credit_limit: ::Integer
+    attr_accessor organization: ::String?
+  end
+
+  class MemoryTokenStore
+    class Token
+      attr_accessor access_token: ::String
+      attr_accessor expires_at: ::Time?
+
+      def initialize: (access_token: ::String, ?expires_at: ::Time?) -> void
+      def expired?: () -> bool
+    end
+
+    def read: (::String slot_key) -> Token?
+    def save: (slot_key: ::String, access_token: ::String, expires_at: ::Time) -> Token
+  end
+
+  class MemoryRateLimiter
+    def throttle!: (key: ::Symbol, threshold: ::Integer, interval: untyped) -> void
+  end
+
+  class AuthenticationMiddleware
+    def on_request: (untyped env) -> void
+  end
+
+  class RateLimiterMiddleware
+    def on_request: (untyped env) -> void
+  end
+
+  # #call! returns the same Result as #call, raising the failure instead of
+  # wrapping it — hence the `alias call! call` on every operation below.
+  module Operation
+    def call!: (*untyped, **untyped) -> untyped
+  end
+
+  module AccessTokens
+    class Upsert
+      PATH: ::String
+      MINT_INTERVAL: untyped
+      REFRESH_WINDOW: untyped
+
+      def call: (?force: bool) -> ::Dry::Monads::Result[untyped]
+      alias call! call
+    end
+
+    class Show
+      def call: () -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+      alias call! call
+    end
+  end
+
+  module RefreshTokens
+    class Create
+      def call: (invite_code: ::String, ?device_name: ::String?) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+      alias call! call
+    end
+  end
+
+  module Bookings
+    CANCELLED_STATUS: ::String
+    STATUSES: ::Array[::String]
+    INCLUDES: ::Hash[::Symbol, ::Symbol]
+
+    def self.includes: (::Array[::Symbol]? names) -> ::Hash[::Symbol, bool]?
+
+    class Search
+      FILTER_MAPPINGS: ::Hash[::Symbol, ::Hash[::Symbol, untyped]]
+
+      def call: (attributes: ::Hash[::Symbol, untyped], ?include: ::Array[::Symbol], ?page: ::Integer?) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+      alias call! call
+    end
+
+    class Index
+      TAKE: ::Integer
+
+      def call: (booking_ids: ::Array[::Integer], ?include: ::Array[::Symbol]) -> ::Dry::Monads::Result[::Array[::Hash[::Symbol, untyped]]]
+      alias call! call
+    end
+
+    class Show
+      def call: (booking_id: ::Integer, ?include: ::Array[::Symbol]) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+      alias call! call
+    end
+
+    class Create
+      REQUIRED_ATTRIBUTE_KEYS: ::Array[::Symbol]
+
+      def call: (attributes: ::Hash[::Symbol, untyped]) -> ::Dry::Monads::Result[item_result]
+      alias call! call
+    end
+
+    class Update
+      def call: (booking_id: ::Integer, attributes: ::Hash[::Symbol, untyped]) -> ::Dry::Monads::Result[item_result]
+      alias call! call
+    end
+
+    class Recover
+      def call: (room_id: ::Integer, arrival: ::Date, departure: ::Date, ?attributes: ::Hash[::Symbol, untyped]) -> ::Dry::Monads::Result[::Integer?]
+      alias call! call
+    end
+
+    class Relocate
+      def call: (booking_id: ::Integer, room_id: ::Integer, ?unit_id: ::Integer?) -> ::Dry::Monads::Result[bool]
+      alias call! call
+    end
+
+    module Status
+      class Update
+        def call: (booking_id: ::Integer, status: ::String) -> ::Dry::Monads::Result[bool]
+        alias call! call
+      end
+
+      class Cancel
+        def call: (booking_id: ::Integer) -> ::Dry::Monads::Result[bool]
+        alias call! call
+      end
+    end
+
+    module Dates
+      class Update
+        def call: (booking_id: ::Integer, ?arrival: ::Date?, ?departure: ::Date?, ?arrival_time: ::String?) -> ::Dry::Monads::Result[bool]
+        alias call! call
+      end
+    end
+
+    module Guests
+      class Update
+        COUNT: ::Range[::Integer]
+
+        def call: (booking_id: ::Integer, ?adults: ::Integer?, ?children: ::Integer?) -> ::Dry::Monads::Result[bool]
+        alias call! call
+      end
+    end
+
+    module CustomFields
+      class Update
+        FIELDS: ::Array[::Symbol]
+        MAX_LENGTH: ::Integer
+
+        def call: (booking_id: ::Integer, custom_fields: ::Hash[::Symbol, ::String?]) -> ::Dry::Monads::Result[bool]
+        alias call! call
+      end
+    end
+
+    module Price
+      class Update
+        MAX: ::Float
+
+        def call: (booking_id: ::Integer, amount: ::Integer | ::Float | ::BigDecimal) -> ::Dry::Monads::Result[bool]
+        alias call! call
+      end
+    end
+
+    module InvoiceItems
+      class Index
+        def call: (booking_id: ::Integer) -> ::Dry::Monads::Result[::Array[::Hash[::Symbol, untyped]]]
+        alias call! call
+      end
+    end
+
+    module Payments
+      TYPE: ::String
+
+      class Index
+        def call: (booking_id: ::Integer) -> ::Dry::Monads::Result[::Array[::Hash[::Symbol, untyped]]]
+        alias call! call
+      end
+
+      class Record
+        DESCRIPTION_MAX_LENGTH: ::Integer
+        STATUS_MAX_LENGTH: ::Integer
+
+        def call: (booking_id: ::Integer, attributes: ::Hash[::Symbol, untyped]) -> ::Dry::Monads::Result[item_result]
+        alias call! call
+      end
+    end
+
+    module Messages
+      SOURCES: ::Array[::String]
+
+      type attachment = {
+        name: ::String?,
+        media_type: ::String,
+        data: ::String
+      }
+
+      type message = {
+        id: ::Integer,
+        booking_id: ::Integer?,
+        source: ::String?,
+        body: ::String,
+        read: bool?,
+        sent_at: ::Time?,
+        author_owner_id: ::Integer?,
+        attachment: attachment?
+      }
+
+      class Index
+        MAX_AGE: ::Range[::Integer]
+
+        def call: (?booking_id: ::Integer?, ?max_age: ::Integer?, ?source: ::String?, ?page: ::Integer?) -> ::Dry::Monads::Result[{ results: ::Array[message], next_page: ::Integer? }]
+        alias call! call
+      end
+
+      class Since
+        MAX_PAGES: ::Integer
+
+        def call: (?booking_id: ::Integer?, ?since: ::Time?) -> ::Dry::Monads::Result[::Array[message]]
+        alias call! call
+      end
+
+      class Create
+        MEDIA_TYPES: ::Array[::String]
+
+        def call: (booking_id: ::Integer, body: ::String, ?attachment: ::Hash[::Symbol, ::String]?) -> ::Dry::Monads::Result[item_result]
+        alias call! call
+      end
+    end
+  end
+
+  module Properties
+    class Index
+      INCLUDES: ::Hash[::Symbol, ::Symbol]
+      TEXTS: ::Array[::String]
+
+      def call: (?property_ids: ::Array[::Integer]?, ?room_ids: ::Array[::Integer]?, ?include: ::Array[::Symbol], ?texts: ::Array[::String]?, ?languages: ::Array[::String]?, ?page: ::Integer?) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+      alias call! call
+    end
+  end
+
+  module Rooms
+    module Calendars
+      class Show
+        BLACKOUT: ::String
+        NO_CHECK_IN: ::Array[::String]
+        NO_CHECK_OUT: ::Array[::String]
+        PRICE_RULES: ::Range[::Integer]
+        INCLUDES: ::Hash[::Symbol, bool]
+
+        def call: (room_id: ::Integer, start_date: ::Date, end_date: ::Date, ?price_rule: ::Integer) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+        alias call! call
+      end
+    end
+  end
+
+  module Channels
+    module Reviews
+      module Extractors
+        class Base
+          def call: (raw_review: ::Hash[::Symbol, untyped]) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+          alias call! call
+        end
+
+        class Airbnb < Base
+          POSITIVE_TAG: ::String
+          NEGATIVE_TAG: ::String
+        end
+
+        class BookingCom < Base
+        end
+      end
+    end
+
+    module Airbnb
+      module Reviews
+        class Index
+          def call: (room_id: ::Integer) -> ::Dry::Monads::Result[::Array[::Hash[::Symbol, untyped]]]
+          alias call! call
+        end
+      end
+    end
+
+    module BookingCom
+      module Reviews
+        class Index
+          def call: (property_id: ::Integer, since: ::Date | ::Time) -> ::Dry::Monads::Result[::Array[::Hash[::Symbol, untyped]]]
+          alias call! call
+        end
+      end
+    end
+  end
+
+  module Webhooks
+    HEADER: ::String
+    VERSIONS: ::Array[::String]
+    DEFAULT_VERSION: ::String
+
+    def self.custom_header: () -> ::String?
+    def self.settings: (url: ::String, version: ::String) -> ::Hash[::Symbol, ::String]
+
+    class Index
+      MAX_PAGES: ::Integer
+
+      def call: (?property_ids: ::Array[::Integer]?) -> ::Dry::Monads::Result[::Array[::Hash[::Symbol, untyped]]]
+      alias call! call
+    end
+
+    class Update
+      def call: (property_id: ::Integer, url: ::String, ?version: ::String) -> ::Dry::Monads::Result[item_result]
+      alias call! call
+    end
+
+    class Sync
+      def call: (url: ::String, ?property_ids: ::Array[::Integer]?, ?version: ::String) -> ::Dry::Monads::Result[::Hash[::Symbol, ::Array[::Integer]]]
+      alias call! call
+    end
+
+    class Verify
+      RACK_HEADER: ::String
+
+      def call: (headers: untyped) -> ::Dry::Monads::Result[bool]
+      alias call! call
+    end
+  end
+end

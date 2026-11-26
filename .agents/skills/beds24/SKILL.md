@@ -1,0 +1,84 @@
+---
+name: beds24
+description: "Beds24 API V2 behaviour that the code does not show. Load before adding or changing a Beds24 endpoint, token or credit handling, webhooks, before a live Beds24 call, and before recording a Beds24 cassette."
+---
+
+# Beds24
+
+Beds24 is a channel manager: properties, room types, bookings, guest messages and channel reviews come from it, and
+the host writes bookings, payments and replies back. Each operation's comment records the quirk of its own endpoint;
+this file holds what sits above a single operation.
+
+## Sources
+
+- The OpenAPI file is the reference: `https://beds24.com/api/v2/apiV2.yaml` (Swagger UI at
+  `https://beds24.com/api/v2/`). It declares only 200, 201 and 400, has no response examples and no scopes per
+  endpoint.
+- The wiki explains behaviour: `https://wiki.beds24.com/index.php/API_V2.0` (FAQ, limits, scopes), the pages in
+  `Category:API_V2` (integration guides, changelog, `apiSourceId` table) and `Category:Webhooks`.
+- Where the two disagree, the gem follows the OpenAPI file. Known cases: the calendar parameter is `includeOverride`,
+  the message source is `internalNote`, the credit headers are `X-FiveMinCreditLimit*`.
+- Beds24 has **no sandbox**. Every call reaches a real account: probe with GETs, and write only to a test property.
+- The README's "Unverified behaviour" list is the single record of what no live call has confirmed. Confirm an item
+  with one live GET before building on it, then move it out of that list and into the operation's comment.
+- For an endpoint the docs describe loosely, take the response shape from one live GET before writing a normalizer.
+
+## Tokens and scopes
+
+- An invite code carries the scopes and cannot be changed: a missing scope means a new code and a new refresh token.
+  Scopes are `read:`, `write:` or `all:` plus `bookings`, `bookings-personal` (guest details, messages),
+  `bookings-financial` (invoice items), `inventory`, `properties`, `accounts`, `channels`. Deleting a booking needs
+  `all:`.
+- A missing scope answers like a dead token (401 "Token not valid"), and a field outside the scope is simply absent.
+  `AccessTokens::Show` lists the scopes Beds24 holds; check it before debugging a 401 or a missing field.
+- An invite code can be bound to IPs; calls from elsewhere fail with Beds24 code 1000.
+- Linked properties and sub-accounts are invisible unless the code was made with "Allow linked properties".
+- `AccessTokens::Upsert.new.call(force: true)` mints a fresh token when a stored one was revoked.
+
+## Credits
+
+- 100 credits per 5 minutes per **account**, shared by every token of that account; a sub-account has its own.
+  A request's price depends on its weight and is only known from `X-RequestCost` afterwards. Minting costs too.
+- Beds24's own advice: follow changes through webhooks, fetch many ids in one GET, batch writes into one POST
+  (up to 10,000 items, about 1 MB), and read a calendar about every 6 hours. A new polling loop needs a credit budget.
+- The gem's `write` sends one item per POST. An operation that sends many items must report each item's result:
+  Beds24 saves the valid ones whatever happens to the rest.
+
+## Bookings
+
+- `status` is `confirmed`, `request`, `new`, `cancelled`, `black` or `inquiry`. `black` is a blocked period.
+  `subStatus`, `reference`, `apiReference`, `channel` and `bookingTime` are read-only.
+- `GET /bookings` hides cancelled bookings and past ones by default. `filter` (`arrivals`, `departures`, `new`,
+  `current`) counts days in the property's time zone.
+- A group is the bookings sharing a `masterId`: set it to join, `null` to leave, and `actions.makeGroup` on bookings
+  created together.
+- Changing `status`, `arrival`, `departure`, `roomId`, `unitId` or `roomQty` through the API fires webhooks only with
+  `actions.allowWebhooks`; other fields never do.
+- `/channels/booking` reports a no-show, an invalid card or a cancellation request to Booking.com. `/channels/stripe`
+  charges, refunds and captures cards. `DELETE /bookings` deletes for good. None is wrapped: call
+  `Beds24.do_request` for a one-off.
+
+## Messages
+
+- Sending works for channel bookings only; a direct booking refuses the message.
+- `POST /bookings/messages` also marks one message read (`{ id:, read: true }`), and `PATCH /bookings/messages` marks
+  a whole selection read. Its id parameter is `messageId`, not `id`.
+
+## Properties and inventory
+
+- A property update that touches room-level settings must carry the property `id`; without it Beds24 may report
+  success and change nothing.
+- The calendar, availability and offers endpoints return nothing for a room without prices.
+- `POST /inventory/rooms/calendar` sets `numAvail`, prices, stay limits and `override` per date range; `null` clears
+  a value. Channels pick a change up with the next update, within 24 hours at worst.
+- Endpoints marked Alpha or Beta in the OpenAPI file can change shape: `/bookings/invoices`, `/accounts`,
+  `/channels/*`, `/properties`. `/properties/rooms` and `DELETE /properties` are "Coming soon" and do not work.
+
+## Webhooks
+
+- The booking webhook is per property: Settings > Properties > Access in the control panel, or the property's
+  `webhooks` object. Version `one` is a GET with URL template variables; the `two…` versions POST
+  `{ timeStamp, booking, infoItems, invoiceItems, messages, retries }`. There is no separate message webhook.
+- The inventory webhook (`{ roomId, propId, ownerId, action: "SYNC_ROOM" }`, ids as strings) is set under
+  Settings > Marketplace > Webhooks only. It fires on booking, availability and price changes, not on stay limits,
+  and retries for 30 minutes until it gets a 2xx.
