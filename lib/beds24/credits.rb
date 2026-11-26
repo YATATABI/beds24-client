@@ -3,20 +3,23 @@ module Beds24
   CREDIT_LIMIT = 100 #: ::Integer
   CREDIT_INTERVAL = 5.minutes #: untyped
   CREDIT_HEADERS = {
-    limit: 'X-FiveMinCreditLimit',
-    remaining: 'X-FiveMinCreditLimit-Remaining',
-    resets_in: 'X-FiveMinCreditLimit-ResetsIn',
-    cost: 'X-RequestCost'
+    remaining: 'X-Five-Min-Limit-Remaining',
+    resets_in: 'X-Five-Min-Limit-Resets-In',
+    cost: 'X-Request-Cost'
   }.freeze #: ::Hash[::Symbol, ::String]
 
   # The credits Beds24 reported on the last response of this fiber.
-  # @rbs () -> ::Hash[::Symbol, ::Integer?]?
+  # @rbs () -> credits?
   def self.last_credits
     Fiber[:beds24__credits]
   end
 
-  # @rbs (Faraday::Response response) -> ::Hash[::Symbol, ::Integer?]
+  # @rbs (Faraday::Response response) -> credits
   def self.credits(response)
-    CREDIT_HEADERS.transform_values { |header| Integer(response.headers[header], exception: false) }
+    {
+      remaining: Float(response.headers[CREDIT_HEADERS.fetch(:remaining)], exception: false),
+      resets_in: Integer(response.headers[CREDIT_HEADERS.fetch(:resets_in)], exception: false),
+      cost: Float(response.headers[CREDIT_HEADERS.fetch(:cost)], exception: false)
+    }
   end
 end

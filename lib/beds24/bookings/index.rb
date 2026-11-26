@@ -1,7 +1,7 @@
 module Beds24
   module Bookings
-    # Unknown ids are silently absent from the response. Every status is asked for:
-    # left alone, Beds24 leaves cancelled bookings out.
+    # Unknown ids are silently absent from the response. Looking up by id returns past bookings
+    # without a date filter; every status is asked for because Beds24 leaves cancelled bookings out otherwise.
     class Index
       include Beds24::Operation
 

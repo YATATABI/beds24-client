@@ -21,10 +21,9 @@ module Beds24
   }
 
   type credits = {
-    limit: ::Integer?,
-    remaining: ::Integer?,
+    remaining: ::Float?,
     resets_in: ::Integer?,
-    cost: ::Integer?
+    cost: ::Float?
   }
 
   # Beds24's answer for one item of a write: `new` or `modified` hold what was saved.

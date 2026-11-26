@@ -1,7 +1,7 @@
 module Beds24
   module Bookings
     # Without a date filter Beds24 returns upcoming bookings only, and without `status` it leaves the
-    # cancelled ones out. It does not say whether the From and To bounds are inclusive: a Range's ends are sent as given.
+    # cancelled ones out. Both From and To bounds are inclusive, and booking/modification timestamps are UTC.
     class Search
       include Beds24::Operation
 

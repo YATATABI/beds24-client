@@ -28,11 +28,12 @@ VCR.configure do |config|
     match_requests_on: %i[method uri body]
   }
 
-  # Beds24 carries its credentials in the `token` and `refreshToken` request headers and answers a mint with the token.
+  # Beds24 carries its credentials in the `token`, `refreshToken` and `code` request headers and answers a mint with the token.
   config.filter_sensitive_data('[BEDS24_TOKEN]') { |interaction| interaction.request.headers['Token']&.first }
   config.filter_sensitive_data('[BEDS24_REFRESH_TOKEN]') { |interaction| interaction.request.headers['Refreshtoken']&.first }
+  config.filter_sensitive_data('[BEDS24_INVITE_CODE]') { |interaction| interaction.request.headers['Code']&.first }
   config.before_record do |interaction|
-    interaction.response.body.gsub!(/"(token|refreshToken)":\s*"[^"]+"/, '"\1":"[BEDS24_TOKEN]"')
+    interaction.response.body = interaction.response.body.gsub(/"(token|refreshToken)":\s*"[^"]+"/, '"\1":"[BEDS24_TOKEN]"')
   end
 end
 
@@ -41,6 +42,8 @@ RSpec.configure do |config|
   config.disable_monkey_patching!
   config.include ActiveSupport::Testing::TimeHelpers
   config.include Dry::Monads[:result]
+
+  config.after { travel_back }
 
   config.before do
     # do_request leaves its slot and credits on the fiber.

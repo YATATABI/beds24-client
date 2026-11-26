@@ -7,9 +7,8 @@ Your app supplies the credentials, the token storage and the rate limiter.
 
 Requires Ruby 4.0 or later.
 
-> **Status:** the gem has not yet run against a live Beds24 account. Beds24 has no sandbox, so the specs stub responses
-> built from [Beds24's OpenAPI file](https://beds24.com/api/v2/apiV2.yaml). [Unverified behaviour](#unverified-behaviour)
-> lists what to confirm on the first live calls.
+> **Status:** verified against a live Beds24 account with recorded VCR cassettes in `spec/fixtures/cassettes`.
+> [Unverified behaviour](#unverified-behaviour) lists what still remains to be confirmed live.
 
 ## Installation
 
@@ -94,7 +93,7 @@ window.
 `Beds24.last_credits` returns what Beds24 reported on the last response of the current fiber:
 
 ```ruby
-Beds24.last_credits # => { limit: 100, remaining: 97, resets_in: 212, cost: 3 }
+Beds24.last_credits # => { remaining: 96.9, resets_in: 212, cost: 1.1 }
 ```
 
 The memory limiter counts per process. With several processes, inject one backed by Redis or your cache:
@@ -239,19 +238,12 @@ expect duplicates. The inventory webhook (`SYNC_ROOM`) is set up in the control 
 
 ## Unverified behaviour
 
-These points come from Beds24's OpenAPI file or wiki and have not been confirmed against a live account:
+These points come from Beds24's OpenAPI file or wiki and have not yet been confirmed against a live account:
 
-- The keys inside a write result's `new` and `modified`. The docs say they hold the new booking's id.
-- `Webhooks::Index`, `Update` and `Sync` use the `webhooks` object of a property, which the OpenAPI file defines and
-  the wiki does not mention. The wiki describes the control panel only.
 - The status and body Beds24 answers when the credits run out. The gem treats a 429, or the message "Usage limit
   exceeded", as throttled.
-- Whether `GET /bookings` with ids returns past bookings without a date filter. The docs say only that upcoming
-  bookings are the default.
-- Whether the `From` and `To` date filters are inclusive, and the time zone of `modifiedFrom` and `modifiedTo`. The
-  gem sends times in UTC.
-- A timestamp without an offset is read as UTC.
-- A list is sent as a repeated query key (`id=1&id=2`), the OpenAPI default.
+- Live 200 responses for `Rooms::Calendars::Show` (requires the `read:inventory` scope and room prices) and reading
+  `invoiceItems` (requires the `read:bookings-financial` scope).
 
 ## Type signatures
 
@@ -267,10 +259,10 @@ bundle exec rspec       # specs only
 bundle exec rubocop -A  # autocorrect; review every change
 ```
 
-The specs run offline. They stub Beds24 with WebMock, using the response shapes of the OpenAPI file. VCR is configured
-for recorded cassettes in `spec/fixtures/cassettes`; recording one needs a refresh token for a Beds24 account. The
-`token` and `refreshToken` headers and any minted token are scrubbed on recording. Scrub guest names and contact
-details yourself before you commit a cassette.
+The specs run offline. Unit specs stub Beds24 with WebMock, and contract specs replay recorded VCR cassettes from
+`spec/fixtures/cassettes`. Recording new cassettes needs a refresh token for a Beds24 account. The `token`,
+`refreshToken` and `code` headers and any minted token are scrubbed on recording. Scrub guest names, contact details
+and IPs yourself before you commit a cassette.
 
 ## Releasing
 

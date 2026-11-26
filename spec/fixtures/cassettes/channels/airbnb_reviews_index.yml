@@ -1,0 +1,49 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://api.beds24.com/v2/channels/airbnb/reviews?roomId=763747
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      User-Agent:
+      - Faraday v2.15.1
+      Token:
+      - "[BEDS24_TOKEN]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 26 Nov 2026 11:43:23 GMT
+      Server:
+      - Apache
+      Expires:
+      - Thu, 19 Nov 1981 08:52:00 GMT
+      Cache-Control:
+      - no-store, no-cache, must-revalidate
+      Pragma:
+      - no-cache
+      X-Request-Cost:
+      - '1'
+      X-Five-Min-Limit-Resets-In:
+      - '137'
+      X-Five-Min-Limit-Remaining:
+      - '68.2'
+      X-Xss-Protection:
+      - 1; mode=block
+      Content-Length:
+      - '111'
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"success":true,"type":"airbnbReview","count":0,"pages":{"nextPageExists":false,"nextPageLink":null},"data":[]}'
+  recorded_at: Thu, 26 Nov 2026 11:43:23 GMT
+recorded_with: VCR 6.4.1

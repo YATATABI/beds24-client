@@ -1,0 +1,43 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://api.beds24.com/v2/inventory/rooms/calendar?endDate=2027-07-07&includeMaxStay=true&includeMinStay=true&includeNumAvail=true&includeOverride=true&includePrices=true&roomId=763747&startDate=2027-07-01
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      User-Agent:
+      - Faraday v2.15.1
+      Token:
+      - "[BEDS24_TOKEN]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 401
+      message: Unauthorized
+    headers:
+      Date:
+      - Thu, 26 Nov 2026 11:43:22 GMT
+      Server:
+      - Apache
+      Expires:
+      - Thu, 19 Nov 1981 08:52:00 GMT
+      Cache-Control:
+      - no-store, no-cache, must-revalidate
+      Pragma:
+      - no-cache
+      X-Xss-Protection:
+      - 1; mode=block
+      Content-Length:
+      - '69'
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"success":false,"type":"error","code":401,"error":"Token not valid"}'
+  recorded_at: Thu, 26 Nov 2026 11:43:22 GMT
+recorded_with: VCR 6.4.1

@@ -1,0 +1,52 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.beds24.com/v2/bookings
+    body:
+      encoding: UTF-8
+      string: '[{"roomId":763747,"status":"confirmed","arrival":"2027-07-10","departure":"2027-07-13","numAdult":2,"numChild":0,"firstName":"Jane","lastName":"Doe","email":"jane.doe@example.com","price":30000,"custom1":"vcr-future-booking"}]'
+    headers:
+      User-Agent:
+      - Faraday v2.15.1
+      Token:
+      - "[BEDS24_TOKEN]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 201
+      message: Created
+    headers:
+      Date:
+      - Thu, 26 Nov 2026 11:42:55 GMT
+      Server:
+      - Apache
+      Expires:
+      - Thu, 19 Nov 1981 08:52:00 GMT
+      Cache-Control:
+      - no-store, no-cache, must-revalidate
+      Pragma:
+      - no-cache
+      X-Request-Cost:
+      - '1.1'
+      X-Five-Min-Limit-Resets-In:
+      - '165'
+      X-Five-Min-Limit-Remaining:
+      - '94.9'
+      X-Xss-Protection:
+      - 1; mode=block
+      Content-Length:
+      - '243'
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '[{"success":true,"new":{"id":96791524,"numAdult":2,"price":30000,"firstName":"Jane","lastName":"Doe","email":"jane.doe@example.com","custom1":"vcr-future-booking"},"info":[{"action":"new
+        booking","id":96791524,"message":"added new booking"}]}]'
+  recorded_at: Thu, 26 Nov 2026 11:42:55 GMT
+recorded_with: VCR 6.4.1

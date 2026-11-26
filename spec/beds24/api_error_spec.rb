@@ -23,7 +23,7 @@ RSpec.describe Beds24::ApiError do
   context 'when the credits are used up' do
     let(:status) { 429 }
     let(:body) { { success: false, code: 429, error: 'Usage limit exceeded in last 5 minutes' } }
-    let(:headers) { { 'X-FiveMinCreditLimit-ResetsIn' => '95' } }
+    let(:headers) { { 'X-Five-Min-Limit-Resets-In' => '95' } }
 
     it { is_expected.to have_attributes(throttled?: true, retry_after: 95, retryable_non_delivery?: true, permanent_rejection?: false) }
 

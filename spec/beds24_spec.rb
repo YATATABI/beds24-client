@@ -13,7 +13,7 @@ RSpec.describe Beds24 do
 
     context 'when Beds24 answers a list' do
       before do
-        credits = { 'X-FiveMinCreditLimit' => '100', 'X-FiveMinCreditLimit-Remaining' => '97', 'X-FiveMinCreditLimit-ResetsIn' => '212', 'X-RequestCost' => '3' }
+        credits = { 'X-Five-Min-Limit-Remaining' => '96.9', 'X-Five-Min-Limit-Resets-In' => '212', 'X-Request-Cost' => '1.1' }
 
         stub_beds24(:get, path, body: beds24_list('booking', [{ id: 1 }, { id: 2 }]), headers: credits)
       end
@@ -26,7 +26,7 @@ RSpec.describe Beds24 do
       it 'keeps the credits Beds24 reported' do
         response
 
-        expect(described_class.last_credits).to eq(limit: 100, remaining: 97, resets_in: 212, cost: 3)
+        expect(described_class.last_credits).to eq(remaining: 96.9, resets_in: 212, cost: 1.1)
       end
 
       context 'with an organization' do
@@ -51,7 +51,7 @@ RSpec.describe Beds24 do
     context 'when the credits are used up' do
       before do
         stub_beds24(:get, path, status: 429, body: { success: false, code: 429, error: 'Usage limit exceeded in last 5 minutes' },
-                                headers: { 'X-FiveMinCreditLimit-ResetsIn' => '140' })
+                                headers: { 'X-Five-Min-Limit-Resets-In' => '140' })
       end
 
       it 'fails at once with the seconds left in the window' do

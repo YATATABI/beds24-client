@@ -1,0 +1,50 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://api.beds24.com/v2/bookings/messages?bookingId=96791524&maxAge=7
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      User-Agent:
+      - Faraday v2.15.1
+      Token:
+      - "[BEDS24_TOKEN]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 26 Nov 2026 11:43:18 GMT
+      Server:
+      - Apache
+      Expires:
+      - Thu, 19 Nov 1981 08:52:00 GMT
+      Cache-Control:
+      - no-store, no-cache, must-revalidate
+      Pragma:
+      - no-cache
+      X-Request-Cost:
+      - '1'
+      X-Five-Min-Limit-Resets-In:
+      - '141'
+      X-Five-Min-Limit-Remaining:
+      - '71.3'
+      X-Xss-Protection:
+      - 1; mode=block
+      Content-Length:
+      - '299'
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"success":true,"type":"message","count":1,"pages":{"nextPageExists":false,"nextPageLink":null},"data":[{"id":178591248,"authorOwnerId":178780,"bookingId":96791524,"roomId":763747,"propertyId":370921,"time":"2026-11-26T11:43:16Z","read":null,"message":"Internal
+        test note","source":"internalNote"}]}'
+  recorded_at: Thu, 26 Nov 2026 11:43:19 GMT
+recorded_with: VCR 6.4.1

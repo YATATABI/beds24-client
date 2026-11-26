@@ -1,0 +1,50 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://api.beds24.com/v2/bookings?id=96791524&includeInvoiceItems=true&status=black&status=cancelled&status=confirmed&status=inquiry&status=new&status=request
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      User-Agent:
+      - Faraday v2.15.1
+      Token:
+      - "[BEDS24_TOKEN]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 26 Nov 2026 11:43:14 GMT
+      Server:
+      - Apache
+      Expires:
+      - Thu, 19 Nov 1981 08:52:00 GMT
+      Cache-Control:
+      - no-store, no-cache, must-revalidate
+      Pragma:
+      - no-cache
+      X-Request-Cost:
+      - '1'
+      X-Five-Min-Limit-Resets-In:
+      - '146'
+      X-Five-Min-Limit-Remaining:
+      - '75.3'
+      X-Xss-Protection:
+      - 1; mode=block
+      Content-Length:
+      - '1196'
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"success":true,"type":"booking","count":1,"pages":{"nextPageExists":false,"nextPageLink":null},"data":[{"id":96791524,"masterId":null,"propertyId":370921,"roomId":763747,"unitId":1,"roomQty":1,"offerId":0,"status":"request","subStatus":"none","arrival":"2027-07-11","departure":"2027-07-14","numAdult":1,"numChild":1,"title":"","firstName":"Jane","lastName":"Doe","email":"jane.doe@example.com","phone":"","mobile":"","fax":"","company":"","address":"","city":"","state":"","postcode":"","country":"","country2":null,"arrivalTime":"16:30","voucher":"","comments":"","notes":"Updated
+        via VCR recording","message":"","groupNote":"","custom1":"vcr-updated","custom2":"extra","custom3":"","custom4":"","custom5":"","custom6":"","custom7":"","custom8":"","custom9":"","custom10":"","flagColor":"","flagText":"","statusCode":0,"lang":"","referer":"API","refererEditable":"","reference":"","channel":"direct","apiSourceId":0,"apiSource":"Direct","apiReference":"","allowChannelUpdate":"all","allowAutoAction":"enable","allowReview":"default","allowCancellation":{"type":"propertyDefault"},"invoiceeId":null,"bookingTime":"2026-11-26T11:42:55Z","modifiedTime":"2026-11-26T11:43:13Z","cancelTime":null}]}'
+  recorded_at: Thu, 26 Nov 2026 11:43:14 GMT
+recorded_with: VCR 6.4.1

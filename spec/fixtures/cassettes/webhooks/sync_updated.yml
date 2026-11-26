@@ -1,0 +1,100 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://api.beds24.com/v2/properties?id=370921
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      User-Agent:
+      - Faraday v2.15.1
+      Token:
+      - "[BEDS24_TOKEN]"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 26 Nov 2026 11:43:29 GMT
+      Server:
+      - Apache
+      Expires:
+      - Thu, 19 Nov 1981 08:52:00 GMT
+      Cache-Control:
+      - no-store, no-cache, must-revalidate
+      Pragma:
+      - no-cache
+      X-Request-Cost:
+      - '1'
+      X-Five-Min-Limit-Resets-In:
+      - '131'
+      X-Five-Min-Limit-Remaining:
+      - '62.2'
+      X-Xss-Protection:
+      - 1; mode=block
+      Content-Length:
+      - '4452'
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"success":true,"type":"property","count":1,"pages":{"nextPageExists":false,"nextPageLink":null},"data":[{"id":370921,"account":{"ownerId":178780},"name":"Sample
+        home01","propertyType":"apartment","currency":"JPY","address":"","city":"","state":"","country":"JP","postcode":"","latitude":0,"longitude":0,"phone":"","mobile":"","fax":"","email":"host@example.com","web":"","contactFirstName":"","contactLastName":"","checkInStart":"16:00","checkInEnd":"24:00","checkOutEnd":"10:00","offerType":"perRoom","controlPriority":5,"sellPriority":10,"bookingPageMultiplier":"","permit":"","roomChargeDisplay":"onePerBooking","templates":{"template1":"","template2":"","template3":"","template4":"","template5":"","template6":"","template7":"","template8":""},"bookingRules":{"allowGuestCancellation":{"type":"never"},"bookingType":"autoConfirmed","bookingNearTypeDays":null,"bookingNearType":"autoConfirmed","bookingExceptionalType":"blackoutPeriod","bookingExceptionalTypeStart":"2009-01-01","bookingExceptionalTypeEnd":"2009-01-01","bookingCutOffHour":24,"dailyPriceStrategy":"allowLower","dailyPriceType":"default","priceRounding":"none","vatRatePercentage":0},"paymentCollection":{"depositNonPayment":"cancel","depositPayment1":{"fixedAmount":0,"variableAmount":{"type":"percentage","percentageValue":10}},"depositPayment2":{"fixedAmount":0,"variableAmount":{"type":"percentage","percentageValue":100}}},"paymentGateways":{"stripe":{"type":"disable","saveAllCards":false,"capture":true,"checkoutVersion":"embedded","paymentDescription":""},"asiapay":{"type":"disable"},"authorizenet":{"type":"disable"},"bitpay":{"type":"disable"},"borgun":{"type":"disable"},"creditCard":{"type":"disable"},"customGateway":{"type":"disable"},"globalPayments1":{"type":"disable"},"globalPayments2":{"type":"disable"},"offlinePayment":{"type":"disable"},"paymill":{"type":"disable"},"paypal":{"type":"disable"}},"cardSettings":{"cardRequireCVV":false,"cardAcceptAmex":false,"cardAcceptDiners":false,"cardAcceptDiscover":false,"cardAcceptEnroute":false,"cardAcceptJcb":false,"cardAcceptMaestro":false,"cardAcceptMaster":true,"cardAcceptUnionpay":false,"cardAcceptVisa":true,"cardAcceptVoyager":false},"groupKeywords":[],"oneTimeVouchers":[],"discountVouchers":[{"number":1,"phrase":"","discount":0,"type":"notUsed"},{"number":2,"phrase":"","discount":0,"type":"notUsed"},{"number":3,"phrase":"","discount":0,"type":"notUsed"},{"number":4,"phrase":"","discount":0,"type":"notUsed"},{"number":5,"phrase":"","discount":0,"type":"notUsed"},{"number":6,"phrase":"","discount":0,"type":"notUsed"},{"number":7,"phrase":"","discount":0,"type":"notUsed"},{"number":8,"phrase":"","discount":0,"type":"notUsed"}],"featureCodes":[],"bookingQuestions":{"guestTitle":{"usage":"compulsoryBookingPage","order":1},"guestFirstName":{"usage":"compulsoryBookingPage","order":2},"guestLastName":{"usage":"compulsoryBookingPage","order":3},"guestEmail":{"usage":"compulsoryBookingPage","order":4},"guestPhone":{"usage":"optional","order":5},"guestMobile":{"usage":"optional","order":6},"guestFax":{"usage":"internal","order":7},"guestCompany":{"usage":"notUsed","order":null},"guestAddress":{"usage":"optional","order":8},"guestCity":{"usage":"optional","order":9},"guestState":{"usage":"notUsed","order":null},"guestPostcode":{"usage":"optional","order":10},"guestCountryText":{"usage":"notUsed","order":11},"guestCountrySelect":{"usage":"compulsoryBookingPage","order":12},"guestArrivalTime":{"usage":"optional","order":13},"guestComments":{"usage":"optional","order":14},"customQuestion1":{"usage":"notUsed","order":19,"type":"singleLineField"},"customQuestion2":{"usage":"notUsed","order":20,"type":"singleLineField"},"customQuestion3":{"usage":"notUsed","order":21,"type":"singleLineField"},"customQuestion4":{"usage":"notUsed","order":22,"type":"singleLineField"},"customQuestion5":{"usage":"notUsed","order":23,"type":"singleLineField"},"customQuestion6":{"usage":"notUsed","order":24,"type":"singleLineField"},"customQuestion7":{"usage":"notUsed","order":25,"type":"singleLineField"},"customQuestion8":{"usage":"notUsed","order":26,"type":"singleLineField"},"customQuestion9":{"usage":"notUsed","order":27,"type":"singleLineField"},"customQuestion10":{"usage":"notUsed","order":28,"type":"singleLineField"}},"webhooks":{"version":"twoWithPersonalData","url":"https:\/\/example.com\/webhooks\/beds24","additionalData":"none","customHeader":"X-Beds24-Webhook-Key:
+        test-webhook-key"}}]}'
+  recorded_at: Thu, 26 Nov 2026 11:43:29 GMT
+- request:
+    method: post
+    uri: https://api.beds24.com/v2/properties
+    body:
+      encoding: UTF-8
+      string: '[{"id":370921,"webhooks":{"url":"https://example.com/webhooks/beds24-v2","version":"twoWithPersonalData","customHeader":"X-Beds24-Webhook-Key:
+        test-webhook-key"}}]'
+    headers:
+      User-Agent:
+      - Faraday v2.15.1
+      Token:
+      - "[BEDS24_TOKEN]"
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 201
+      message: Created
+    headers:
+      Date:
+      - Thu, 26 Nov 2026 11:43:30 GMT
+      Server:
+      - Apache
+      Expires:
+      - Thu, 19 Nov 1981 08:52:00 GMT
+      Cache-Control:
+      - no-store, no-cache, must-revalidate
+      Pragma:
+      - no-cache
+      X-Request-Cost:
+      - '1'
+      X-Five-Min-Limit-Resets-In:
+      - '130'
+      X-Five-Min-Limit-Remaining:
+      - '61.2'
+      X-Xss-Protection:
+      - 1; mode=block
+      Content-Length:
+      - '95'
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '[{"success":true,"modified":{"webhooks":{"url":"https:\/\/example.com\/webhooks\/beds24-v2"}}}]'
+  recorded_at: Thu, 26 Nov 2026 11:43:30 GMT
+recorded_with: VCR 6.4.1

@@ -16,8 +16,11 @@ this file holds what sits above a single operation.
   endpoint.
 - The wiki explains behaviour: `https://wiki.beds24.com/index.php/API_V2.0` (FAQ, limits, scopes), the pages in
   `Category:API_V2` (integration guides, changelog, `apiSourceId` table) and `Category:Webhooks`.
-- Where the two disagree, the gem follows the OpenAPI file. Known cases: the calendar parameter is `includeOverride`,
-  the message source is `internalNote`, the credit headers are `X-FiveMinCreditLimit*`.
+- Where the two disagree, check live behaviour first. Known cases: the calendar parameter is `includeOverride`,
+  the message source is `internalNote`, and the live credit headers follow the wiki (`X-Five-Min-Limit-Remaining`,
+  `X-Five-Min-Limit-Resets-In`, `X-Request-Cost`) rather than the OpenAPI file's `X-FiveMinCreditLimit*`.
+- Repeated query keys (`id=1&id=2`, `status=confirmed&status=cancelled`) are confirmed live.
+- Timestamps Beds24 returns (`bookingTime`, `modifiedTime`, `createTime`, `token.created`) are ISO 8601 UTC with `Z`.
 - Beds24 has **no sandbox**. Every call reaches a real account: probe with GETs, and write only to a test property.
 - The README's "Unverified behaviour" list is the single record of what no live call has confirmed. Confirm an item
   with one live GET before building on it, then move it out of that list and into the operation's comment.
@@ -27,8 +30,8 @@ this file holds what sits above a single operation.
 
 - An invite code carries the scopes and cannot be changed: a missing scope means a new code and a new refresh token.
   Scopes are `read:`, `write:` or `all:` plus `bookings`, `bookings-personal` (guest details, messages),
-  `bookings-financial` (invoice items), `inventory`, `properties`, `accounts`, `channels`. Deleting a booking needs
-  `all:`.
+  `bookings-financial` (invoice items), `inventory`, `properties`, `accounts`, `channels`. `DELETE /bookings` works with
+  `write:bookings` (confirmed live), though the docs also mention `all:`.
 - A missing scope answers like a dead token (401 "Token not valid"), and a field outside the scope is simply absent.
   `AccessTokens::Show` lists the scopes Beds24 holds; check it before debugging a 401 or a missing field.
 - An invite code can be bound to IPs; calls from elsewhere fail with Beds24 code 1000.
@@ -38,7 +41,9 @@ this file holds what sits above a single operation.
 ## Credits
 
 - 100 credits per 5 minutes per **account**, shared by every token of that account; a sub-account has its own.
-  A request's price depends on its weight and is only known from `X-RequestCost` afterwards. Minting costs too.
+  A request's price depends on its weight and is only known from `X-Request-Cost` afterwards (`1`, `1.1`, `1.3` — decimal
+  floats, as is `X-Five-Min-Limit-Remaining`; `X-Five-Min-Limit-Resets-In` is integer seconds; no limit header is sent,
+  and `GET /authentication/details` sends no credit headers). Minting costs too.
 - Beds24's own advice: follow changes through webhooks, fetch many ids in one GET, batch writes into one POST
   (up to 10,000 items, about 1 MB), and read a calendar about every 6 hours. A new polling loop needs a credit budget.
 - The gem's `write` sends one item per POST. An operation that sends many items must report each item's result:
@@ -48,8 +53,16 @@ this file holds what sits above a single operation.
 
 - `status` is `confirmed`, `request`, `new`, `cancelled`, `black` or `inquiry`. `black` is a blocked period.
   `subStatus`, `reference`, `apiReference`, `channel` and `bookingTime` are read-only.
-- `GET /bookings` hides cancelled bookings and past ones by default. `filter` (`arrivals`, `departures`, `new`,
-  `current`) counts days in the property's time zone.
+- `GET /bookings` hides cancelled bookings and past ones by default. Looking up by `id` returns past bookings without
+  a date filter (confirmed live). `arrivalFrom`/`arrivalTo` and `departureFrom`/`departureTo` are inclusive;
+  `modifiedFrom`/`modifiedTo` and `bookingTimeFrom`/`bookingTimeTo` are interpreted in UTC and also match past bookings.
+  `filter` (`arrivals`, `departures`, `new`, `current`) counts days in the property's time zone.
+- Write results (confirmed live): a create returns `new` with `id` plus non-default fields set (and `info`); an update
+  returns `modified` with only the changed fields (no `id`) and `new` for newly created nested items (`infoItems`,
+  `invoiceItems`). Refused items return HTTP 201 with `success: false` and `errors: [{ action:, field:, message: }]`.
+- Adding a payment via `POST /bookings` (`invoiceItems`) works with `write:bookings` even without `write:bookings-financial`,
+  setting `lineTotal` negative for a positive `amount`; without `read:bookings-financial`, `price` and `invoiceItems` are
+  silently omitted on `GET /bookings`.
 - A group is the bookings sharing a `masterId`: set it to join, `null` to leave, and `actions.makeGroup` on bookings
   created together.
 - Changing `status`, `arrival`, `departure`, `roomId`, `unitId` or `roomQty` through the API fires webhooks only with
@@ -77,7 +90,8 @@ this file holds what sits above a single operation.
 ## Webhooks
 
 - The booking webhook is per property: Settings > Properties > Access in the control panel, or the property's
-  `webhooks` object. Version `one` is a GET with URL template variables; the `two…` versions POST
+  `webhooks` object (`{ version, url, additionalData, customHeader }` on `GET /properties`, writable via
+  `POST /properties` — confirmed live). Version `one` is a GET with URL template variables; the `two…` versions POST
   `{ timeStamp, booking, infoItems, invoiceItems, messages, retries }`. There is no separate message webhook.
 - The inventory webhook (`{ roomId, propId, ownerId, action: "SYNC_ROOM" }`, ids as strings) is set under
   Settings > Marketplace > Webhooks only. It fires on booking, availability and price changes, not on stay limits,
