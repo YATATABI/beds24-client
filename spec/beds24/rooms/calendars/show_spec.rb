@@ -27,15 +27,15 @@ RSpec.describe Beds24::Rooms::Calendars::Show do
     it_behaves_like 'successful call', value: -> {
       {
         available: [
-          day('2026-08-01', 900, 1, check_in: true),
-          day('2026-08-02', 900, 1, check_in: true),
-          day('2026-08-03', 900, 0, check_in: false),
-          day('2026-08-05', 950, 1, check_in: false)
+          day('2026-08-01', 900, 1, check_in: true, check_out: true),
+          day('2026-08-02', 900, 1, check_in: true, check_out: true),
+          day('2026-08-03', 900, 0, check_in: false, check_out: true),
+          day('2026-08-05', 950, 1, check_in: false, check_out: false)
         ],
         unavailable: [
-          day('2026-08-04', 900, 0, check_in: false, blocked_as: [:no_availability]),
-          day('2026-08-06', 950, 1, check_in: false, blocked_as: [:blackout]),
-          day('2026-08-07', 950, 1, check_in: false, blocked_as: [:blackout])
+          day('2026-08-04', 900, 0, check_in: false, check_out: false, blocked_as: [:no_availability]),
+          day('2026-08-06', 950, 1, check_in: false, check_out: false, blocked_as: [:blackout]),
+          day('2026-08-07', 950, 1, check_in: false, check_out: false, blocked_as: [:blackout])
         ]
       }
     }
@@ -52,7 +52,27 @@ RSpec.describe Beds24::Rooms::Calendars::Show do
     context 'with another price rule' do
       let(:args) { super().merge(price_rule: 2) }
 
-      it_behaves_like 'successful call', value_containing: -> { hash_including(available: array_including(day('2026-08-01', 800, 1, check_in: true))) }
+      it_behaves_like 'successful call', value_containing: -> { hash_including(available: array_including(day('2026-08-01', 800, 1, check_in: true, check_out: true))) }
+    end
+
+    context 'with days that take no check-out' do
+      let(:calendar) do
+        [
+          { from: '2026-08-01', to: '2026-08-01', numAvail: 1, minStay: 2, maxStay: 30, override: 'noCheckOut', price1: 900 },
+          { from: '2026-08-02', to: '2026-08-02', numAvail: 1, minStay: 2, maxStay: 30, override: 'noCheckInOrCheckOut', price1: 900 },
+          { from: '2026-08-03', to: '2026-08-03', numAvail: 0, minStay: 2, maxStay: 30, override: 'noCheckOut', price1: 900 }
+        ]
+      end
+
+      it_behaves_like 'successful call', value: -> {
+        {
+          available: [
+            day('2026-08-01', 900, 1, check_in: true, check_out: false),
+            day('2026-08-02', 900, 1, check_in: false, check_out: false)
+          ],
+          unavailable: [day('2026-08-03', 900, 0, check_in: false, check_out: false, blocked_as: [:no_availability])]
+        }
+      }
     end
 
     context 'when the room has no prices' do

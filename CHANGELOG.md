@@ -31,7 +31,7 @@ First version of `beds24-client` for the Beds24 API V2.
     (`POST /bookings/messages`), with one attachment per message.
   - `Properties::Index` (`GET /properties`).
   - `Rooms::Calendars::Show` (`GET /inventory/rooms/calendar`): the days of a room as `available` and `unavailable`,
-    each with `price`, `min_nights`, `max_nights`, `units` and `check_in`.
+    each with `price`, `min_nights`, `max_nights`, `units`, `check_in` and `check_out`.
   - Reviews: `Channels::Airbnb::Reviews::Index` (`GET /channels/airbnb/reviews`) and
     `Channels::BookingCom::Reviews::Index` (`GET /channels/booking/reviews`), with normalized Airbnb and Booking.com
     review extractors.

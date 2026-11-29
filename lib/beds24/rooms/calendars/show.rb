@@ -34,8 +34,8 @@ module Beds24
           available, unavailable = @days.values.partition { |day| free?(day) || available_for_checkout?(day) }
 
           {
-            available: available.map { |day| day_attributes(day, price_key, check_in: free?(day) && NO_CHECK_IN.exclude?(day[:override])) },
-            unavailable: unavailable.map { |day| day_attributes(day, price_key, check_in: false, blocked_as: blocked_as(day)) }
+            available: available.map { |day| day_attributes(day, price_key, check_in: available_for_checkin?(day), check_out: available_for_checkout?(day)) },
+            unavailable: unavailable.map { |day| day_attributes(day, price_key, check_in: false, check_out: false, blocked_as: blocked_as(day)) }
           }
         end
 
@@ -53,7 +53,12 @@ module Beds24
           day[:numAvail].to_i.positive? && day[:override] != BLACKOUT
         end
 
-        # A sold-out day still takes a check-out when the night before it is free.
+        # @rbs (::Hash[::Symbol, untyped] day) -> bool
+        def available_for_checkin?(day)
+          free?(day) && NO_CHECK_IN.exclude?(day[:override])
+        end
+
+        # A day takes a check-out when the night before it is free, so a sold-out day can still end a stay.
         # @rbs (::Hash[::Symbol, untyped] day) -> bool
         def available_for_checkout?(day)
           return false if day[:override] == BLACKOUT || NO_CHECK_OUT.include?(day[:override])
