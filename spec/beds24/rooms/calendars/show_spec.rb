@@ -75,6 +75,35 @@ RSpec.describe Beds24::Rooms::Calendars::Show do
       }
     end
 
+    context 'when price1 is missing or zero and price_rule is omitted' do
+      let(:calendar) do
+        [
+          { from: '2026-08-01', to: '2026-08-01', numAvail: 1, minStay: 2, maxStay: 30, override: 'none', price2: 12_500, price4: 7129 },
+          { from: '2026-08-02', to: '2026-08-02', numAvail: 1, minStay: 2, maxStay: 30, override: 'none', price4: 14_500 },
+          { from: '2026-08-03', to: '2026-08-03', numAvail: 1, minStay: 2, maxStay: 30, override: 'none', price1: 0, price2: 12_500 },
+          { from: '2026-08-04', to: '2026-08-04', numAvail: 1, minStay: 2, maxStay: 30, override: 'none' }
+        ]
+      end
+
+      it_behaves_like 'successful call', value: -> {
+        {
+          available: [
+            day('2026-08-01', 12_500, 1, check_in: true, check_out: true),
+            day('2026-08-02', 14_500, 1, check_in: true, check_out: true),
+            day('2026-08-03', 12_500, 1, check_in: true, check_out: true),
+            day('2026-08-04', nil, 1, check_in: true, check_out: true)
+          ],
+          unavailable: []
+        }
+      }
+
+      context 'when price_rule 1 is explicitly requested' do
+        let(:args) { super().merge(price_rule: 1) }
+
+        it_behaves_like 'successful call', value_containing: -> { hash_including(available: array_including(day('2026-08-01', nil, 1, check_in: true, check_out: true))) }
+      end
+    end
+
     context 'when the room has no prices' do
       let(:rooms) { [] }
 
@@ -85,6 +114,13 @@ RSpec.describe Beds24::Rooms::Calendars::Show do
   context 'when the end date is not after the start date' do
     let(:end_date) { Date.new(2026, 8, 1) }
     let(:message) { 'end_date: invalid' }
+
+    it_behaves_like 'failed call', failure_class: Beds24::ArgumentError
+  end
+
+  context 'when price_rule is invalid' do
+    let(:args) { super().merge(price_rule: 0) }
+    let(:message) { 'price_rule: invalid' }
 
     it_behaves_like 'failed call', failure_class: Beds24::ArgumentError
   end

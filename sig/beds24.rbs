@@ -339,7 +339,7 @@ module Beds24
         PRICE_RULES: ::Range[::Integer]
         INCLUDES: ::Hash[::Symbol, bool]
 
-        def call: (room_id: ::Integer, start_date: ::Date, end_date: ::Date, ?price_rule: ::Integer) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+        def call: (room_id: ::Integer, start_date: ::Date, end_date: ::Date, ?price_rule: ::Integer?) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
         alias call! call
       end
     end

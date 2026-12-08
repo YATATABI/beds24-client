@@ -13,22 +13,23 @@ module Beds24
         # Beds24 returns an empty calendar unless told which values to include.
         INCLUDES = { includeNumAvail: true, includeMinStay: true, includeMaxStay: true, includeOverride: true, includePrices: true }.freeze
 
-        # `price_rule` picks which of the room's 16 daily prices to report.
-        # @rbs (room_id: ::Integer, start_date: ::Date, end_date: ::Date, ?price_rule: ::Integer) -> Dry::Monads::Result[::Hash[::Symbol, untyped]]
-        def call(room_id:, start_date:, end_date:, price_rule: 1)
+        # `price_rule` picks one of the room's 16 daily prices; omitted, it uses the first positive price present.
+        # @rbs (room_id: ::Integer, start_date: ::Date, end_date: ::Date, ?price_rule: ::Integer?) -> Dry::Monads::Result[::Hash[::Symbol, untyped]]
+        def call(room_id:, start_date:, end_date:, price_rule: nil)
           argument! room_id: :required if room_id.blank?
           argument! end_date: :invalid if end_date <= start_date
-          argument! price_rule: :invalid unless PRICE_RULES.cover?(price_rule)
+          argument! price_rule: :invalid if price_rule && !PRICE_RULES.cover?(price_rule)
 
           body = request(:get, 'inventory/rooms/calendar', { roomId: room_id, startDate: start_date.iso8601, endDate: end_date.iso8601, **INCLUDES })
           room = (body[:data] || []).find { |row| row[:roomId].to_s == room_id.to_s }
+          price_key = price_rule ? :"price#{price_rule}" : nil
 
-          Success(normalize_calendar(room&.dig(:calendar) || [], start_date..end_date, :"price#{price_rule}"))
+          Success(normalize_calendar(room&.dig(:calendar) || [], start_date..end_date, price_key))
         end
 
         private
 
-        # @rbs (::Array[::Hash[::Symbol, untyped]] calendar, ::Range[::Date] period, ::Symbol price_key) -> ::Hash[::Symbol, untyped]
+        # @rbs (::Array[::Hash[::Symbol, untyped]] calendar, ::Range[::Date] period, ::Symbol? price_key) -> ::Hash[::Symbol, untyped]
         def normalize_calendar(calendar, period, price_key)
           @days = days(calendar, period)
           available, unavailable = @days.values.partition { |day| free?(day) || available_for_checkout?(day) }
@@ -72,9 +73,17 @@ module Beds24
           [(:blackout if day[:override] == BLACKOUT), (:no_availability unless day[:numAvail].to_i.positive?)].compact
         end
 
-        # @rbs (::Hash[::Symbol, untyped] day, ::Symbol price_key, **untyped) -> ::Hash[::Symbol, untyped]
+        # @rbs (::Hash[::Symbol, untyped] day, ::Symbol? price_key, **untyped) -> ::Hash[::Symbol, untyped]
         def day_attributes(day, price_key, **attributes)
-          { date: day[:date].iso8601, price: day[price_key], min_nights: day[:minStay], max_nights: day[:maxStay], units: day[:numAvail], **attributes }
+          { date: day[:date].iso8601, price: day_price(day, price_key), min_nights: day[:minStay], max_nights: day[:maxStay], units: day[:numAvail], **attributes }
+        end
+
+        # @rbs (::Hash[::Symbol, untyped] day, ::Symbol? price_key) -> untyped
+        def day_price(day, price_key)
+          return day[price_key] if price_key
+
+          prices = PRICE_RULES.filter_map { |rule| day[:"price#{rule}"] }
+          prices.find { |price| price.to_f.positive? } || prices.first
         end
       end
     end
