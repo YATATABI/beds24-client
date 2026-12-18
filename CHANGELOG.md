@@ -32,6 +32,8 @@ First version of `beds24-client` for the Beds24 API V2.
   - `Properties::Index` (`GET /properties`).
   - `Rooms::Calendars::Show` (`GET /inventory/rooms/calendar`): the days of a room as `available` and `unavailable`,
     each with `price`, `min_nights`, `max_nights`, `units`, `check_in` and `check_out`.
+  - `Rooms::Calendars::Update` (`POST /inventory/rooms/calendar`): sets a room's `override` (`blackout`, `none` and the
+    check-in and check-out closures) over a range of nights.
   - Reviews: `Channels::Airbnb::Reviews::Index` (`GET /channels/airbnb/reviews`) and
     `Channels::BookingCom::Reviews::Index` (`GET /channels/booking/reviews`), with normalized Airbnb and Booking.com
     review extractors.
