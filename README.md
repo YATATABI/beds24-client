@@ -165,6 +165,7 @@ field names.
 | `Bookings::Messages::Create` | Sends the guest a message through the booking's channel. |
 | `Properties::Index` | Properties with their room types, units, texts, offers and price rules. |
 | `Rooms::Calendars::Show` | A room's days, split into available and unavailable, with price and stay limits. |
+| `Rooms::Calendars::Update` | Sets a room's override (`blackout`, `none`, …) on a range of nights. Needs `write:inventory`. |
 | `Channels::Airbnb::Reviews::Index` | A room's Airbnb reviews, normalized. |
 | `Channels::BookingCom::Reviews::Index` | A property's Booking.com reviews, normalized. |
 | `Webhooks::Index`, `Update`, `Sync`, `Verify` | Booking webhooks per property. |
@@ -242,6 +243,8 @@ These points come from Beds24's OpenAPI file or wiki and have not yet been confi
 
 - The status and body Beds24 answers when the credits run out. The gem treats a 429, or the message "Usage limit
   exceeded", as throttled.
+- `Rooms::Calendars::Update`: that `override: "blackout"` closes the nights and `override: "none"` reopens them,
+  leaving their prices and availability as they were.
 - Live 200 responses for `Rooms::Calendars::Show` (requires the `read:inventory` scope and room prices) and reading
   `invoiceItems` (requires the `read:bookings-financial` scope).
 

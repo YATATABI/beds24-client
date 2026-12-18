@@ -342,6 +342,13 @@ module Beds24
         def call: (room_id: ::Integer, start_date: ::Date, end_date: ::Date, ?price_rule: ::Integer?) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
         alias call! call
       end
+
+      class Update
+        OVERRIDES: ::Array[::String]
+
+        def call: (room_id: ::Integer, from: ::Date, to: ::Date, override: ::String) -> ::Dry::Monads::Result[::Hash[::Symbol, untyped]]
+        alias call! call
+      end
     end
   end
 
