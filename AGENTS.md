@@ -9,7 +9,8 @@ Rails dependency; the host injects credentials, a token store, a rate limiter an
 - `lib/beds24/client.rb` holds the module-level wire API (`Beds24.connection`, `Beds24.do_request`, priority and slot
   handling, response and error classification); `lib/beds24/credits.rb` the credit limit and `Beds24.last_credits`.
   Throttling policy lives in the injected `Beds24.config.rate_limiter` (`Beds24::MemoryRateLimiter` by default).
-- `lib/beds24/operation.rb` is the monadic base: `#call` returns a Result, `#call!` unwraps or raises.
+- `lib/beds24/operation.rb` is the monadic base: `#call` returns a Result; `#call!` raises the failure or returns
+  the `Success`. Use `#call!(...).value!` to unwrap it.
 - One operation per file, `lib/beds24/<resource>/<action>.rb`, namespaced `Beds24::<Resource>::<Action>`.
 
 ## Boundary
@@ -38,16 +39,18 @@ Rails dependency; the host injects credentials, a token store, a rate limiter an
   `write(path, item)`: Beds24 takes an array on every POST and answers one result per item; `write` returns
   that result. Wrap the value in `Success(...)`.
 - Every booking change is a `POST /bookings`: build new booking operations on `Bookings::Update`.
-- Beds24 behaviour notes live in the `beds24` skill; read it before changing endpoints, webhooks or token handling.
+- Read the [Beds24 skill](.agents/skills/beds24/SKILL.md) before changing endpoints, webhooks, tokens or credit
+  handling, making a live call or recording a cassette.
 
 ## Testing
 
 - RSpec + WebMock mirroring the source tree (`spec/beds24/<resource>/<action>_spec.rb`); contract specs replay VCR
   cassettes from `spec/fixtures/cassettes`. Beds24 has no sandbox: stub responses in the shapes of Beds24's OpenAPI
   file with `stub_beds24` and assert requests with `a_beds24_request(method, path, query:, body:)`.
-- `spec_helper` configures `Beds24` before each example with test refresh tokens and a memory token store holding a
-  live token.
-- A behaviour confirmed live moves out of the README's "Unverified behaviour" list and into the skill.
+- `spec_helper` configures `Beds24` before each example with test refresh tokens and a memory token store holding
+  unexpired test tokens for the default lane.
+- Move confirmed behaviour out of the README's [unverified list](README.md#unverified-behaviour). Record
+  endpoint-specific details in the operation's comment and cross-endpoint rules in the skill.
 
 ## Commits and pull requests
 

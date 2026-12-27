@@ -21,10 +21,11 @@ this file holds what sits above a single operation.
   `X-Five-Min-Limit-Resets-In`, `X-Request-Cost`) rather than the OpenAPI file's `X-FiveMinCreditLimit*`.
 - Repeated query keys (`id=1&id=2`, `status=confirmed&status=cancelled`) are confirmed live.
 - Timestamps Beds24 returns (`bookingTime`, `modifiedTime`, `createTime`, `token.created`) are ISO 8601 UTC with `Z`.
-- Beds24 has **no sandbox**. Every call reaches a real account: probe with GETs, and write only to a test property.
-- The README's "Unverified behaviour" list is the single record of what no live call has confirmed. Confirm an item
-  with one live GET before building on it, then move it out of that list and into the operation's comment.
-- For an endpoint the docs describe loosely, take the response shape from one live GET before writing a normalizer.
+- Beds24 has **no sandbox**. Check existing contract cassettes first. Obtain approval for live calls, including
+  credit-consuming GETs. Restrict writes to a designated test property and confirm the intended change.
+- The README's "Unverified behaviour" list tracks gaps. A GET can confirm a response shape, not a write's
+  effects. Remove a gap only after observing the relevant behaviour; record it in the operation's comment
+  or here for cross-endpoint rules.
 
 ## Tokens and scopes
 
@@ -36,7 +37,9 @@ this file holds what sits above a single operation.
   `AccessTokens::Show` lists the scopes Beds24 holds; check it before debugging a 401 or a missing field.
 - An invite code can be bound to IPs; calls from elsewhere fail with Beds24 code 1000.
 - Linked properties and sub-accounts are invisible unless the code was made with "Allow linked properties".
-- `AccessTokens::Upsert.new.call(force: true)` mints a fresh token when a stored one was revoked.
+- `AccessTokens::Upsert.new.call(force: true)` attempts a mint for a refresh-token slot. A throttled or failed
+  mint can still return the stored token. Evict a revoked token from the host store rather than treating
+  `Success` as proof of rotation. A long life token is returned as configured even with `force: true`.
 
 ## Credits
 
@@ -88,6 +91,10 @@ this file holds what sits above a single operation.
   `/channels/*`, `/properties`. `/properties/rooms` and `DELETE /properties` are "Coming soon" and do not work.
 
 ## Webhooks
+
+- Scope `Webhooks::Sync` to known property IDs. Both `nil` and `[]` omit the `id` query filter. The default
+  version includes personal data; select `twoNoPersonalData` when the receiver does not need it. Redact
+  `customHeader` from cassettes; the token filters do not cover that field.
 
 - The booking webhook is per property: Settings > Properties > Access in the control panel, or the property's
   `webhooks` object (`{ version, url, additionalData, customHeader }` on `GET /properties`, writable via

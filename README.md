@@ -2,8 +2,8 @@
 
 A Ruby client for the [Beds24 API V2](https://wiki.beds24.com/index.php/Category:API_V2). Each endpoint is one
 operation class that returns a [dry-monads](https://dry-rb.org/gems/dry-monads/) `Result`. The gem handles access
-tokens, the credit limit, retries and the webhook key. It does not depend on Rails, only on ActiveSupport and Faraday.
-Your app supplies the credentials, the token storage and the rate limiter.
+tokens, throttling, retries and webhook key checks without Rails. Your app supplies credentials and can replace
+the in-memory token store and rate limiter.
 
 Requires Ruby 4.0 or later.
 
@@ -17,21 +17,24 @@ Requires Ruby 4.0 or later.
 gem 'beds24-client'
 ```
 
-Bundler loads it for you. Outside Bundler, `require 'beds24'`.
+Run `bundle install`. In a script, `require 'beds24'`. Apps that call `Bundler.require` can use the gem's
+`beds24-client` entry point.
 
 ## Configuration
 
+**Beds24 has no sandbox.** Use a test property for writes. For a single process, start with one
+[refresh token](#access-tokens) and the default in-memory adapters:
+
 ```ruby
+require 'beds24'
+
 Beds24.configure do |config|
-  config.credentials = {
-    default: [{ refresh_token: ENV.fetch('BEDS24_REFRESH_TOKEN') }],
-    high: [{ refresh_token: ENV.fetch('BEDS24_HIGH_REFRESH_TOKEN') }],
-    webhook_key: ENV.fetch('BEDS24_WEBHOOK_KEY')
-  }
-  config.token_store = MyTokenStore.new
-  config.rate_limiter = MyRateLimiter.new
+  config.credentials = { default: { refresh_token: ENV.fetch('BEDS24_REFRESH_TOKEN') } }
 end
 ```
+
+To check the active token's scopes and expiry, use `Beds24::AccessTokens::Show.new.call`. This makes a live
+request. If the scope you need is missing, create a new invite code with that scope.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -40,7 +43,7 @@ end
 | `rate_limiter` | `Beds24::MemoryRateLimiter` | Counts requests per account and 5-minute window. |
 | `slot_picker` | first slot | `->(slots, priority) { slot }`, called when a lane has several credentials. |
 | `credit_limit` | `100` | Requests allowed per account in 5 minutes. Raise it if the account bought more credits. |
-| `organization` | `nil` | Integration partners only: sent as the `organization` header on every request. |
+| `organization` | `nil` | Integration partners only: sent on authenticated requests, not on setup or token minting. |
 | `base_url` | `https://api.beds24.com/v2/` | API root. |
 
 A credential is a hash with these keys:
@@ -54,41 +57,40 @@ A credential is a hash with these keys:
 
 ### Access tokens
 
-Beds24 has three credentials. You create an **invite code** in the control panel (Settings > Marketplace > API) and
-choose its scopes there. The code works once, within 24 hours, and buys a **refresh token**:
+Create an **invite code** in the control panel (Settings > Marketplace > API) and choose its scopes. The code
+works once, within 24 hours. Exchange it **before** configuring `credentials`. Add your secret store's save
+step to this script before running it: the exchange consumes the code and the gem does not persist the result.
 
 ```ruby
-Beds24::RefreshTokens::Create.new.call(invite_code: 'the code', device_name: 'my-app').value!
-# => { refreshToken: '…', token: '…', expiresIn: 86400 }
+require 'beds24'
+
+tokens = Beds24::RefreshTokens::Create.new.call!(
+  invite_code: ENV.fetch('BEDS24_INVITE_CODE'), device_name: 'my-app'
+).value!
+refresh_token = tokens.fetch(:refreshToken)
 ```
 
-Store the refresh token and put it in `credentials`. The gem trades it for an **access token** when it needs one,
-keeps that token in the token store for the life Beds24 gave it (24 hours) and renews it 10 minutes ahead. Minting
-spends credits, so a failed mint is not repeated for a minute; the stored token stays in use while it is valid.
+Save `refresh_token` in your secret store as `BEDS24_REFRESH_TOKEN`. Don't log the response: it also contains
+an access token. The gem mints access tokens on demand, caches them for the returned `expiresIn` and refreshes
+them within 10 minutes of expiry. It limits minting to once per minute per slot. If minting fails, the gem
+can fall back to a still-valid stored token.
 
 Beds24 drops a refresh token that has not been used for 30 days, and a long life token after 90.
-`Beds24::AccessTokens::Show.new.call` returns the scopes and expiry Beds24 holds for the current token.
 
-The default memory store loses its tokens when the process exits. Once you run more than one process, inject a shared
-store:
+The default store loses its tokens on exit. For multiple processes, set `config.token_store` to a shared store:
 
-```ruby
-class MyTokenStore
-  # Returns an object that responds to #access_token and #expires_at, or nil when no live token is stored.
-  def read(slot_key); end
+- `read(slot_key)` must return a token responding to `access_token` and `expires_at`, or `nil` if absent or expired.
+- `save(slot_key:, access_token:, expires_at:)` must persist and return the token.
 
-  # Persists the token and returns an object that responds to #access_token.
-  def save(slot_key:, access_token:, expires_at:); end
-end
-```
+Slot keys come from the lane and position (`"default"` for one credential, `"default_0"`, `"default_1"` for two),
+not the refresh token or account. Invalidate affected cached tokens when replacing or reordering credentials.
 
 ### Credits
 
 Beds24 gives each account 100 credits per 5 minutes and prices every request by its weight. The gem cannot know a
-price before it sends, so it counts requests: once a slot has sent `credit_limit` requests in 5 minutes the limiter
-raises `Beds24::ThrottledError` and the request is never sent. Beds24 has the last word. When it answers 429 the
-gem returns the `Beds24::ApiError` at once, without retrying, and `error.retry_after` holds the seconds left in the
-window.
+price before sending, so it counts requests by account key. When that count reaches the current slot's `credit_limit`,
+the limiter raises `Beds24::ThrottledError` before sending. Beds24 can exhaust credits sooner. A 429 returns
+`Beds24::ApiError` without retrying; `error.retry_after` is the seconds left in the window if Beds24 sent the header.
 
 `Beds24.last_credits` returns what Beds24 reported on the last response of the current fiber:
 
@@ -96,23 +98,18 @@ window.
 Beds24.last_credits # => { remaining: 96.9, resets_in: 212, cost: 1.1 }
 ```
 
-The memory limiter counts per process. With several processes, inject one backed by Redis or your cache:
-
-```ruby
-class MyRateLimiter
-  # Raises Beds24::ThrottledError.new(key:, threshold:, interval:, retry_after:) once threshold calls
-  # were let through for key within interval. A refused call must not be counted.
-  def throttle!(key:, threshold:, interval:); end
-end
-```
+The memory limiter counts per process. With several processes, set `config.rate_limiter` to a shared limiter
+implementing `throttle!(key:, threshold:, interval:)`. Once the threshold is reached, raise
+`Beds24::ThrottledError.new(key:, threshold:, interval:, retry_after:)` without counting the refused call.
 
 ### Priority lanes and slots
 
 Each key in `credentials` other than `webhook_key` is a lane. Requests run on `:default` unless wrapped:
 
 ```ruby
+# Requires the :high lane configured below.
 Beds24.with_priority(:high) do
-  Beds24::Bookings::Status::Cancel.new.call(booking_id: 81)
+  Beds24::Bookings::Show.new.call(booking_id: 81)
 end
 ```
 
@@ -123,13 +120,16 @@ Beds24 counts credits per account, not per token. Two lanes on the same account 
 credits. Give them the same `account` and different limits to hold some credits back for the urgent lane:
 
 ```ruby
-config.credentials = {
-  default: { refresh_token: imports_token, account: 'main', credit_limit: 80 },
-  high: { refresh_token: writes_token, account: 'main', credit_limit: 100 }
-}
+Beds24.configure do |config|
+  config.credentials = {
+    default: { refresh_token: ENV.fetch('BEDS24_REFRESH_TOKEN'), account: 'main', credit_limit: 80 },
+    high: { refresh_token: ENV.fetch('BEDS24_HIGH_REFRESH_TOKEN'), account: 'main', credit_limit: 100 }
+  }
+end
 ```
 
-Both lanes count into one window. Background work stops at 80 requests and leaves the last 20 to `:high`.
+At 80 requests across both lanes, only `:high` can continue, up to 100 total. Without `account`, the limiter
+uses each slot's key, so those counters would be independent even though Beds24's credits are shared.
 
 ## Usage
 
@@ -145,9 +145,9 @@ else
 end
 ```
 
-`call` never raises. It returns `Success(value)` or `Failure(error)`. `call!` returns the `Success` and raises the
-error where `call` would return a `Failure`. Response bodies come back as hashes with symbol keys, in Beds24's own
-field names.
+`call` catches `StandardError` and returns `Success(value)` or `Failure(error)`. `call!` raises the original
+error on failure and still returns a `Success` on success. Use `call!(...).value!` for the value itself.
+JSON objects use symbol keys in Beds24's own field names.
 
 | Operation | What it does |
 | --- | --- |
@@ -171,15 +171,23 @@ field names.
 | `Webhooks::Index`, `Update`, `Sync`, `Verify` | Booking webhooks per property. |
 | `AccessTokens::Upsert`, `AccessTokens::Show`, `RefreshTokens::Create` | Tokens. |
 
-[CHANGELOG.md](CHANGELOG.md) describes each one.
+See the [public signatures](sig/beds24.rbs) for arguments and the [changelog](CHANGELOG.md) for release history.
 
 ### Writes
 
-Beds24 creates and updates through one POST per resource. The write operations return Beds24's result for the item:
+The next call creates a **real booking**. Choose a test room, dates in `YYYY-MM-DD` format and a price
+in the property's currency. Each booking write sends one item and returns Beds24's result for it:
 
 ```ruby
-Beds24::Bookings::Create.new.call(attributes: { roomId: 70, arrival: '2026-06-01', departure: '2026-06-04', price: 4200 }).value!
-# => { success: true, new: { id: 81, ... } }
+result = Beds24::Bookings::Create.new.call(
+  attributes: {
+    roomId: Integer(ENV.fetch('BEDS24_TEST_ROOM_ID'), 10),
+    arrival: ENV.fetch('BEDS24_TEST_ARRIVAL'),
+    departure: ENV.fetch('BEDS24_TEST_DEPARTURE'),
+    price: 4200
+  }
+)
+booking_id = result.value!.dig(:new, :id) if result.success?
 ```
 
 Beds24 answers 201 even when it refuses an item, and marks that item `success: false`. The gem turns that into a
@@ -202,7 +210,7 @@ Two defaults to know before the first write:
 | `Beds24::ThrottledError` | The rate limiter refused the request. Nothing was sent. |
 | `Beds24::Error` | The parent of the three above, also raised for refusals inside an operation. |
 
-`error.fatal` is true for a refusal that no retry can fix.
+`fatal` defaults to `false` and is set explicitly by some operations. A false value does not mean a retry is safe.
 
 ### Retries
 
@@ -211,7 +219,7 @@ is sent once: a repeated create makes a second booking, and a repeated message o
 write, these helpers tell you what happened:
 
 ```ruby
-Beds24.unapplied?(error)        # the write certainly did not take, so a retry is safe
+Beds24.unapplied?(error)        # not applied; correct any permanent rejection before retrying
 Beds24.delivery_unknown?(error) # it may have taken, so read back before retrying
 Beds24.retryable_read?(error)   # a read failed for a reason a retry can fix
 ```
@@ -221,17 +229,30 @@ it, such as an id of your own in `custom1`.
 
 ### Webhooks
 
-Beds24 calls one URL per property when a booking is made, changes its dates or status, or receives a message. It signs
-nothing. The only proof of origin is a header you choose, so the gem registers the webhook with your `webhook_key` in
-an `X-Beds24-Webhook-Key` header and checks it on every delivery:
+Beds24 calls one URL per property. It does not sign the body. Set `webhook_key` in your startup configuration
+so the gem registers `X-Beds24-Webhook-Key`. Without a key, registration leaves any existing custom header
+alone and `Verify` rejects deliveries.
 
 ```ruby
-Beds24::Webhooks::Sync.new.call(url: 'https://app.example.com/webhooks/beds24')
-# => Success({ created: [7], updated: [8], unchanged: [9] }), property ids by what was done
-
-Beds24::Webhooks::Verify.new.call(headers: request.headers)
-# => Success(true), or a Failure when the header is missing or does not match
+Beds24.configure do |config|
+  config.credentials[:webhook_key] = ENV.fetch('BEDS24_WEBHOOK_KEY')
+end
 ```
+
+`Webhooks::Sync` **writes** settings. Omitting `property_ids` or passing `[]` removes the filter and targets
+all accessible properties. The default version is `twoWithPersonalData`. To limit the change and omit personal
+data, provide a nonempty list of test property IDs and select `twoNoPersonalData`:
+
+```ruby
+Beds24::Webhooks::Sync.new.call(
+  url: ENV.fetch('BEDS24_WEBHOOK_URL'),
+  property_ids: [Integer(ENV.fetch('BEDS24_TEST_PROPERTY_ID'), 10)],
+  version: 'twoNoPersonalData'
+)
+```
+
+In the receiving endpoint, check `Beds24::Webhooks::Verify.new.call(headers: request.headers)` and reject
+a `Failure` before processing the delivery.
 
 A delivery carries no signature over its body and no nonce, so a captured one can be replayed. Treat it as a hint and
 read the booking back with `Bookings::Show`. Deliveries arrive about a minute after the event and carry a `retries` count, so
@@ -255,6 +276,8 @@ The gem ships RBS for its public API in `sig/beds24.rbs`. `rbs collection instal
 
 ## Development
 
+Use the Ruby version in [.ruby-version](.ruby-version) and Bundler. No live credentials are needed for the specs.
+
 ```sh
 bundle install
 bundle exec rake        # specs and RuboCop
@@ -264,8 +287,8 @@ bundle exec rubocop -A  # autocorrect; review every change
 
 The specs run offline. Unit specs stub Beds24 with WebMock, and contract specs replay recorded VCR cassettes from
 `spec/fixtures/cassettes`. Recording new cassettes needs a refresh token for a Beds24 account. The `token`,
-`refreshToken` and `code` headers and any minted token are scrubbed on recording. Scrub guest names, contact details
-and IPs yourself before you commit a cassette.
+`refreshToken` and `code` headers and minted tokens are filtered on recording. Before committing, check both
+requests and responses for secrets, including webhook `customHeader` values, guest names, contact details and IPs.
 
 ## Releasing
 
