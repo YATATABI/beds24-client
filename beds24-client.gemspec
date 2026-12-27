@@ -9,12 +9,12 @@ Gem::Specification.new do |spec|
                      'minting, credential slots, priority lanes, the credit limit and webhook key checks. ' \
                      'Framework-free: the host injects credentials, token storage and the rate limiter.'
   spec.license     = 'MIT'
-  spec.homepage    = 'https://github.com/yatatabi/beds24-client'
+  spec.homepage    = 'https://github.com/YATATABI/beds24-client'
   spec.required_ruby_version = '>= 4.0'
   spec.metadata['allowed_push_host'] = 'https://rubygems.org'
-  spec.metadata['source_code_uri'] = 'https://github.com/yatatabi/beds24-client'
-  spec.metadata['changelog_uri'] = 'https://github.com/yatatabi/beds24-client/blob/main/CHANGELOG.md'
-  spec.metadata['bug_tracker_uri'] = 'https://github.com/yatatabi/beds24-client/issues'
+  spec.metadata['source_code_uri'] = 'https://github.com/YATATABI/beds24-client'
+  spec.metadata['changelog_uri'] = 'https://github.com/YATATABI/beds24-client/blob/main/CHANGELOG.md'
+  spec.metadata['bug_tracker_uri'] = 'https://github.com/YATATABI/beds24-client/issues'
   spec.metadata['rubygems_mfa_required'] = 'true'
 
   spec.files         = %w[CHANGELOG.md LICENSE README.md] + Dir['lib/**/*.rb'] + Dir['sig/**/*.rbs']

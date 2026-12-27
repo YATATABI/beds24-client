@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 First version of `beds24-client` for the Beds24 API V2.
 
 ### Added
@@ -39,3 +41,6 @@ First version of `beds24-client` for the Beds24 API V2.
     review extractors.
   - Webhooks: `Index`, `Update` and `Sync` through the property's `webhooks` settings, and `Verify` for the
     `X-Beds24-Webhook-Key` header.
+
+[Unreleased]: https://github.com/YATATABI/beds24-client/compare/v0.1.0...main
+[0.1.0]: https://github.com/YATATABI/beds24-client/releases/tag/v0.1.0
