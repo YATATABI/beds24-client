@@ -13,7 +13,7 @@ module Beds24
         # Beds24 returns an empty calendar unless told which values to include.
         INCLUDES = { includeNumAvail: true, includeMinStay: true, includeMaxStay: true, includeOverride: true, includePrices: true }.freeze
 
-        # `price_rule` picks one of the room's 16 daily prices; omitted, it uses the first positive price present.
+        # Without `price_rule`, prefer the first positive daily price, falling back to the first price present.
         # @rbs (room_id: ::Integer, start_date: ::Date, end_date: ::Date, ?price_rule: ::Integer?) -> Dry::Monads::Result[::Hash[::Symbol, untyped]]
         def call(room_id:, start_date:, end_date:, price_rule: nil)
           argument! room_id: :required if room_id.blank?
@@ -59,7 +59,8 @@ module Beds24
           free?(day) && NO_CHECK_IN.exclude?(day[:override])
         end
 
-        # A day takes a check-out when the night before it is free, so a sold-out day can still end a stay.
+        # Unless an override forbids it, a sold-out day can end a stay if
+        # the previous night was free or is missing from the calendar.
         # @rbs (::Hash[::Symbol, untyped] day) -> bool
         def available_for_checkout?(day)
           return false if day[:override] == BLACKOUT || NO_CHECK_OUT.include?(day[:override])

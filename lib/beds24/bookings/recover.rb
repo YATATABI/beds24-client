@@ -1,7 +1,8 @@
 module Beds24
   module Bookings
-    # Finds the booking a create left behind when its answer was lost. Beds24 takes no reference of ours
-    # on a new booking, so the match is the room, the dates and any booking fields given.
+    # Beds24 takes no client reference on create. Return the first non-cancelled
+    # match on the first page for the room, dates and supplied fields. A match
+    # need not be unique, and a miss does not prove that creation failed.
     class Recover
       include Beds24::Operation
 

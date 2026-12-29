@@ -1,7 +1,8 @@
 module Beds24
   module Rooms
     module Calendars
-      # Sets a room's `override` from `from` to `to`, both nights included; the other values of those nights stay.
+      # Send only the override for the inclusive date range. The effect on
+      # existing prices and availability has not been verified live.
       class Update
         include Beds24::Operation
 

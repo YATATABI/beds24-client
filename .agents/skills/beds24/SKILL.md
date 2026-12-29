@@ -16,7 +16,7 @@ this file holds what sits above a single operation.
   endpoint.
 - The wiki explains behaviour: `https://wiki.beds24.com/index.php/API_V2.0` (FAQ, limits, scopes), the pages in
   `Category:API_V2` (integration guides, changelog, `apiSourceId` table) and `Category:Webhooks`.
-- Where the two disagree, check live behaviour first. Known cases: the calendar parameter is `includeOverride`,
+- Where the two disagree, prefer observed behaviour from contract cassettes. Known cases: the calendar parameter is `includeOverride`,
   the message source is `internalNote`, and the live credit headers follow the wiki (`X-Five-Min-Limit-Remaining`,
   `X-Five-Min-Limit-Resets-In`, `X-Request-Cost`) rather than the OpenAPI file's `X-FiveMinCreditLimit*`.
 - Repeated query keys (`id=1&id=2`, `status=confirmed&status=cancelled`) are confirmed live.
@@ -49,8 +49,9 @@ this file holds what sits above a single operation.
   and `GET /authentication/details` sends no credit headers). Minting costs too.
 - Beds24's own advice: follow changes through webhooks, fetch many ids in one GET, batch writes into one POST
   (up to 10,000 items, about 1 MB), and read a calendar about every 6 hours. A new polling loop needs a credit budget.
-- The gem's `write` sends one item per POST. An operation that sends many items must report each item's result:
-  Beds24 saves the valid ones whatever happens to the rest.
+- `write` sends one item per POST. A 201 with `success: false` raises `ApiError` even if Beds24 saved a
+  booking but refused a nested item. Check `partially_applied?` and reconcile what was saved before retrying.
+  A batch operation must report each item's result; valid items can succeed despite other refusals.
 
 ## Bookings
 

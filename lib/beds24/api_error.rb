@@ -42,8 +42,8 @@ module Beds24
       items.any? { |item| item[:success] == false }
     end
 
-    # Beds24 saves what it can: a booking is created although one of its info items was refused,
-    # and the other items of the request are saved whatever happened to this one.
+    # A refused batch can still contain successful items. Even a failed item
+    # can report `new` or `modified`, e.g. a booking saved without its info item.
     # @rbs () -> bool
     def partially_applied?
       items.any? { |item| item[:success] != false || item[:new].present? || item[:modified].present? }

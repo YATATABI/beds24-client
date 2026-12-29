@@ -1,8 +1,9 @@
 module Beds24
   module Bookings
     module Messages
-      # Beds24 filters messages by age in whole days and documents no order, so every page inside
-      # that age is read and the messages older than `since` are dropped here.
+      # Beds24 filters by whole days and guarantees no order. Read all pages
+      # in the supported age window or fail at the page limit. Keep undated
+      # messages because we cannot tell whether they predate `since`.
       class Since
         include Beds24::Operation
 

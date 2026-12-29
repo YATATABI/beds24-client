@@ -33,12 +33,13 @@ Rails dependency; the host injects credentials, a token store, a rate limiter an
 
 - Operations: `include Beds24::Operation`, `def call(...)`, return `Dry::Monads::Result`, invoke with a fresh
   instance (`Op.new.call(...)` / `Op.new.call!(...)`).
-- Validate arguments up front with `argument!` (e.g. `argument! booking_id: :required`) before any network call.
+- Validate arguments before any network call (e.g. `argument! booking_id: :required if booking_id.blank?`).
 - Read with the private `request(method, path, params, **options)`: it returns the parsed body and raises a
   rejection's `ApiError`, which `#call` returns as the `Failure`. Write one item with
-  `write(path, item)`: Beds24 takes an array on every POST and answers one result per item; `write` returns
-  that result. Wrap the value in `Success(...)`.
-- Every booking change is a `POST /bookings`: build new booking operations on `Bookings::Update`.
+  `write(path, item)`: it posts `[item]` and returns the first result on success. A refused item raises
+  `ApiError` even in a 201. Check `partially_applied?` before assuming nothing was saved.
+- Build edits to an existing booking on `Bookings::Update` (`POST /bookings`). Creation omits the booking ID;
+  messages use `POST /bookings/messages`.
 - Read the [Beds24 skill](.agents/skills/beds24/SKILL.md) before changing endpoints, webhooks, tokens or credit
   handling, making a live call or recording a cassette.
 

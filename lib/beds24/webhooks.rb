@@ -1,6 +1,7 @@
 module Beds24
-  # Beds24 calls one booking webhook per property and signs nothing. The only proof of origin is a
-  # header we choose, so the webhook is registered with `webhook_key` in it and Verify checks it back.
+  # Beds24 calls one unsigned booking webhook per property. When configured,
+  # `webhook_key` goes in a custom header. Verify requires that key; it does
+  # not authenticate the body or detect replays.
   module Webhooks
     HEADER = 'X-Beds24-Webhook-Key'.freeze #: ::String
     # `one` sends a GET without a body; the two `two…` versions POST the booking as JSON.

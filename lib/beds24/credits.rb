@@ -8,7 +8,7 @@ module Beds24
     cost: 'X-Request-Cost'
   }.freeze #: ::Hash[::Symbol, ::String]
 
-  # The credits Beds24 reported on the last response of this fiber.
+  # Credit headers from the last do_request response on this fiber, not from direct token requests.
   # @rbs () -> credits?
   def self.last_credits
     Fiber[:beds24__credits]
